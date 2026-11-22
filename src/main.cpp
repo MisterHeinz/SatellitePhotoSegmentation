@@ -5,14 +5,18 @@
 #include <algorithm> 
 #include <array>
 #include <vector>
+#include <memory>
 
 #include <opencv2/opencv.hpp>
 #include "Utils.h"
 #include "HaralicCharachteristicks.h"
 #include "Clusterer.h"
+#include "KMeans.h"
+#include "MeanShift.h"
 #include "CharacteristicExtractor.h"
 
 const int K_CLUSTERS = 6;
+const float BANDWIDTH = 0.15f;
 const std::filesystem::path OUTPUT_DIR = "../results";
 
 std::string getExtension(const std::filesystem::path& file_path) {
@@ -55,12 +59,24 @@ std::string getImagePath() {
     return path;
 }
 
-void saveResut(const cv::Mat& image){
+void saveResult(const cv::Mat& image, const std::string& filename) {
     if (!std::filesystem::exists(OUTPUT_DIR)) {
         std::filesystem::create_directory(OUTPUT_DIR);
     }
-    std::filesystem::path output_path = OUTPUT_DIR / "01_segmented_kmeans.jpg";
+    std::filesystem::path output_path = OUTPUT_DIR / filename;
     cv::imwrite(output_path.string(), image);
+}
+
+
+
+cv::Mat runClusterer(Clusterer& clusterer, const cv::Mat& features, const cv::Mat& image) 
+{
+    cv::Mat flat_labels = clusterer.fit(features);
+    
+    int out_num_clusters = Utils::getNumberOfClusters(flat_labels);
+    
+    cv::Mat labels_map = Utils::reshapeLabelsToMap(flat_labels, image.size());
+    return Utils::colorizeClusters(labels_map, out_num_clusters);
 }
 
 void processImage(const std::string& image_path) {
@@ -77,19 +93,19 @@ void processImage(const std::string& image_path) {
     cv::Mat features = extractor.buildFeatureMatrix(gray_image, hsv_image);
     std::cout << "Feature matrix calculated" << std::endl;
 
-    std::cout << "Running CUSTOM K-Means on..." << std::endl;
+    std::cout << "Running K-Means..." << std::endl;
     KMeans kmeans(K_CLUSTERS);
-    cv::Mat flat_labels = kmeans.fit(features);
-    cv::Mat labels_map = Utils::reshapeLabelsToMap(flat_labels, small_image.size());
+    cv::Mat kmeans_result = runClusterer(kmeans, features, small_image);
+    saveResult(kmeans_result, "01_segmented_kmeans.jpg");
     std::cout << "K-Means finished" << std::endl;
 
-    std::cout << "Colorizing result..." << std::endl;
-    cv::Mat segmented_image = Utils::colorizeClusters(labels_map, K_CLUSTERS);
-    std::cout << "Result colorized..." << std::endl;
+    std::cout << "Running Mean Shift..." << std::endl;
+    MeanShift mean_shift(BANDWIDTH);
+    cv::Mat mean_shift_result = runClusterer(mean_shift, features, small_image);
+    saveResult(mean_shift_result, "02_segmented_meanshift.jpg");
+    std::cout << "Mean Shift finished "<< std::endl;
 
-    std::cout << "Saving results..." << std::endl;
-    saveResut(segmented_image);
-    std::cout << "Results successfully saved to: " << std::filesystem::absolute(OUTPUT_DIR).string() << std::endl;
+    std::cout << "All results successfully saved to: " << std::filesystem::absolute(OUTPUT_DIR).string() << std::endl;
 }
 
 int main() {

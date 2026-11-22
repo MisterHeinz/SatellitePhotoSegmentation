@@ -11,7 +11,6 @@ private:
     float epsilon_;
 
     cv::Mat initializeCentroids(const cv::Mat& features, std::mt19937& random_generator);
-    int findNearestCluster(const cv::Mat& pixel, const cv::Mat& centroids);
     bool updatePixelLabel(cv::Mat& labels, int pixel, int cluster);
     bool assignClusters(const cv::Mat& features, const cv::Mat& centroids, cv::Mat& labels);
     cv::Mat calculateNewCentroids(const cv::Mat& features, const cv::Mat& labels, std::mt19937& random_generator);

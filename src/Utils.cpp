@@ -66,4 +66,10 @@ namespace Utils {
 
         return colored;
     }
+
+    int getNumberOfClusters(const cv::Mat& labels){
+        double min_label, max_label;
+        cv::minMaxLoc(labels, &min_label, &max_label);
+        return static_cast<int>(max_label) + 1;
+    }
 }

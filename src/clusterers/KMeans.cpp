@@ -20,20 +20,6 @@ cv::Mat KMeans::initializeCentroids(const cv::Mat& features, std::mt19937& rando
     return centroids;
 }
 
-int KMeans::findNearestCluster(const cv::Mat& pixel, const cv::Mat& centroids) {
-    float min_distance = std::numeric_limits<float>::max();
-    int nearest_cluster = -1;
-
-    for (int cluster = 0; cluster < k_; ++cluster) {
-        float distance = calculateDistance(pixel, centroids.row(cluster));
-        if (distance < min_distance) {
-            min_distance = distance;
-            nearest_cluster = cluster;
-        }
-    }
-    return nearest_cluster;
-}
-
 bool KMeans::updatePixelLabel(cv::Mat& labels, int pixel, int cluster) {
     if (labels.at<int>(pixel, 0) == cluster) return false;
     labels.at<int>(pixel, 0) = cluster;
@@ -43,7 +29,7 @@ bool KMeans::updatePixelLabel(cv::Mat& labels, int pixel, int cluster) {
 bool KMeans::assignClusters(const cv::Mat& features, const cv::Mat& centroids, cv::Mat& labels) {
     bool labels_changed = false;
     for (int pixel = 0; pixel < features.rows; ++pixel) {
-        int nearest_cluster = findNearestCluster(features.row(pixel), centroids);
+        int nearest_cluster = findNearestCenter(features.row(pixel), centroids);
         if (updatePixelLabel(labels, pixel, nearest_cluster)) {
             labels_changed = true;
         }

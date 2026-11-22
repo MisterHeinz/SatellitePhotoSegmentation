@@ -28,4 +28,42 @@ namespace Utils {
         cv::cvtColor(original, gray_image, GRAY_CONVERSION_CODE);
         return gray_image;
     }
+
+    cv::Mat reshapeLabelsToMap(const cv::Mat& flat_labels, const cv::Size& image_size) {
+        cv::Mat labels_map(image_size, CV_32S);
+    
+        for (int y = 0; y < image_size.height; ++y) {
+            for (int x = 0; x < image_size.width; ++x) {
+                labels_map.at<int>(y, x) = flat_labels.at<int>(y * image_size.width + x, 0);
+            }
+        }
+    
+        return labels_map;
+    }
+
+    cv::Mat colorizeClusters(const cv::Mat& labels, int) {
+        cv::Mat colored(labels.size(), CV_8UC3);
+
+        std::vector<cv::Vec3b> colors = {
+            cv::Vec3b(255, 0, 0),
+            cv::Vec3b(0, 255, 0),
+            cv::Vec3b(0, 0, 255),
+            cv::Vec3b(255, 255, 0),
+            cv::Vec3b(255, 0, 255),
+            cv::Vec3b(0, 255, 255),
+            cv::Vec3b(125, 125, 125),
+            cv::Vec3b(0, 0, 0),
+            cv::Vec3b(255, 255, 255),
+        };
+
+        for (int y = 0; y < labels.rows; ++y) {
+            for (int x = 0; x < labels.cols; ++x) {
+                int cluster = labels.at<int>(y, x);
+
+                colored.at<cv::Vec3b>(y, x) = colors[cluster % colors.size()];
+            }
+        }
+
+        return colored;
+    }
 }

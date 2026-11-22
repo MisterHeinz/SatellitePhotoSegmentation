@@ -3,13 +3,17 @@
 #include <string>
 #include <filesystem>
 #include <algorithm> 
+#include <array>
+#include <vector>
 
 #include <opencv2/opencv.hpp>
 #include "Utils.h"
 #include "HaralicCharachteristicks.h"
+#include "Clusterer.h"
+#include "CharacteristicExtractor.h"
 
-const int WINDOW_SIZE = 5;
-const int LEVELS_OF_QUANTATION = 8;
+const int K_CLUSTERS = 6;
+const std::filesystem::path OUTPUT_DIR = "../results";
 
 std::string getExtension(const std::filesystem::path& file_path) {
     std::string ext = file_path.extension().string();
@@ -51,31 +55,41 @@ std::string getImagePath() {
     return path;
 }
 
-void prepareImage(){
-
+void saveResut(const cv::Mat& image){
+    if (!std::filesystem::exists(OUTPUT_DIR)) {
+        std::filesystem::create_directory(OUTPUT_DIR);
+    }
+    std::filesystem::path output_path = OUTPUT_DIR / "01_segmented_kmeans.jpg";
+    cv::imwrite(output_path.string(), image);
 }
 
 void processImage(const std::string& image_path) {
     cv::Mat original_image = Utils::loadImage(image_path);
 
-    std::cout << "Preparing image to calculations...";
+    std::cout << "Preparing image to calculations..." << std::endl;
     cv::Mat small_image = Utils::shrinkImage(original_image);
     cv::Mat hsv_image = Utils::convertToHSV(small_image); 
     cv::Mat gray_image = Utils::getGrayImage(small_image);
+    std::cout << "Image prepared" << std::endl;
 
-    int feature_type = 0;
-    cv::Mat contrast_map = Haralick::extractTextureFeatureMap(gray_image, WINDOW_SIZE, LEVELS_OF_QUANTATION, feature_type);
-    std::cout << "Texture map calculated successfully!" << std::endl;
+    std::cout << "Calculating feature matrix..." << std::endl;
+    CharacteristicExtractor extractor;
+    cv::Mat features = extractor.buildFeatureMatrix(gray_image, hsv_image);
+    std::cout << "Feature matrix calculated" << std::endl;
 
-    cv::Mat contrast_visual;
-    cv::normalize(contrast_map, contrast_visual, 0, 255, cv::NORM_MINMAX, CV_8U);
+    std::cout << "Running CUSTOM K-Means on..." << std::endl;
+    KMeans kmeans(K_CLUSTERS);
+    cv::Mat flat_labels = kmeans.fit(features);
+    cv::Mat labels_map = Utils::reshapeLabelsToMap(flat_labels, small_image.size());
+    std::cout << "K-Means finished" << std::endl;
 
-    std::filesystem::path outputDir = "../results";
-    if (!std::filesystem::exists(outputDir)) {
-        std::filesystem::create_directory(outputDir);
-    }
+    std::cout << "Colorizing result..." << std::endl;
+    cv::Mat segmented_image = Utils::colorizeClusters(labels_map, K_CLUSTERS);
+    std::cout << "Result colorized..." << std::endl;
 
-    std::cout << "Results saved to: " << std::filesystem::absolute(outputDir).string() << std::endl;
+    std::cout << "Saving results..." << std::endl;
+    saveResut(segmented_image);
+    std::cout << "Results successfully saved to: " << std::filesystem::absolute(OUTPUT_DIR).string() << std::endl;
 }
 
 int main() {

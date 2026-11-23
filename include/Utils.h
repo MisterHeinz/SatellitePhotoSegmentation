@@ -3,8 +3,8 @@
 #include <opencv2/opencv.hpp>
 #include <string>
 
-const float X_AXIS_SHRINKAGE_MULTIPLIER = 0.25f;
-const float Y_AXIS_SHRINKAGE_MULTIPLIER = 0.25f;
+const float X_AXIS_SHRINKAGE_MULTIPLIER = 1.0f;
+const float Y_AXIS_SHRINKAGE_MULTIPLIER = 1.0f;
 const int GRAY_CONVERSION_CODE = cv::COLOR_BGR2GRAY;
 
 namespace Utils {

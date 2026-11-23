@@ -15,7 +15,7 @@
 #include "MeanShift.h"
 #include "CharacteristicExtractor.h"
 
-const int K_CLUSTERS = 6;
+const int K_CLUSTERS = 5;
 const float BANDWIDTH = 0.15f;
 const std::filesystem::path OUTPUT_DIR = "../results";
 

@@ -41,26 +41,18 @@ namespace Utils {
         return labels_map;
     }
 
-    cv::Mat colorizeClusters(const cv::Mat& labels, int) {
+    cv::Mat colorizeClusters(const cv::Mat& labels, int num_clusters) {
         cv::Mat colored(labels.size(), CV_8UC3);
-
-        std::vector<cv::Vec3b> colors = {
-            cv::Vec3b(255, 0, 0),
-            cv::Vec3b(0, 255, 0),
-            cv::Vec3b(0, 0, 255),
-            cv::Vec3b(255, 255, 0),
-            cv::Vec3b(255, 0, 255),
-            cv::Vec3b(0, 255, 255),
-            cv::Vec3b(125, 125, 125),
-            cv::Vec3b(0, 0, 0),
-            cv::Vec3b(255, 255, 255),
-        };
 
         for (int y = 0; y < labels.rows; ++y) {
             for (int x = 0; x < labels.cols; ++x) {
                 int cluster = labels.at<int>(y, x);
-
-                colored.at<cv::Vec3b>(y, x) = colors[cluster % colors.size()];
+            
+                uchar r = static_cast<uchar>((cluster * 67) % 256);
+                uchar g = static_cast<uchar>((cluster * 69) % 256);
+                uchar b = static_cast<uchar>((cluster * 52) % 256);
+            
+             colored.at<cv::Vec3b>(y, x) = cv::Vec3b(b, g, r);
             }
         }
 

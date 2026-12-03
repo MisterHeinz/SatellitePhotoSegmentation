@@ -17,15 +17,9 @@ namespace Utils {
         return dst;
     }
 
-    cv::Mat shrinkImage(const cv::Mat& original){
-        cv::Mat small_image;
-        cv::resize(original, small_image, cv::Size(), X_AXIS_SHRINKAGE_MULTIPLIER, Y_AXIS_SHRINKAGE_MULTIPLIER);
-        return small_image;
-    }   
-
     cv::Mat getGrayImage(const cv::Mat& original){
         cv::Mat gray_image;
-        cv::cvtColor(original, gray_image, GRAY_CONVERSION_CODE);
+        cv::cvtColor(original, gray_image, cv::COLOR_BGR2GRAY);
         return gray_image;
     }
 

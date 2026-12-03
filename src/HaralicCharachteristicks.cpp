@@ -28,7 +28,7 @@ void Haralick::addPairToGLCM(cv::Mat& glcm, int first_value, int second_value) {
 
 void Haralick::normalizeGLCM(cv::Mat& glcm, int count) {
     if (count > 0) {
-        glcm /= static_cast<float>(count);
+        glcm /= count;
     }
 }
 
@@ -147,7 +147,7 @@ float Haralick::calculateAverageFeature(const cv::Mat& image, int x, int y, int 
         sum += calculateFeature(glcm, feature_type);
     }
 
-    return sum / static_cast<float>(all_angles.size());
+    return sum / all_angles.size();
 }
 
 cv::Mat Haralick::extractTextureFeatureMap(const cv::Mat& image, int window_size, int levels, FeatureType feature_type) {

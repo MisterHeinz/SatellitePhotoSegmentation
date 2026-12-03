@@ -15,8 +15,6 @@
 #include "MeanShift.h"
 #include "CharacteristicExtractor.h"
 
-const int K_CLUSTERS = 5;
-const float BANDWIDTH = 0.15f;
 const std::filesystem::path OUTPUT_DIR = "../results";
 
 std::string getExtension(const std::filesystem::path& file_path) {
@@ -67,25 +65,20 @@ void saveResult(const cv::Mat& image, const std::string& filename) {
     cv::imwrite(output_path.string(), image);
 }
 
-
-
 cv::Mat runClusterer(Clusterer& clusterer, const cv::Mat& features, const cv::Mat& image) 
 {
     cv::Mat flat_labels = clusterer.fit(features);
-    
     int out_num_clusters = Utils::getNumberOfClusters(flat_labels);
-    
     cv::Mat labels_map = Utils::reshapeLabelsToMap(flat_labels, image.size());
     return Utils::colorizeClusters(labels_map, out_num_clusters);
 }
 
 void processImage(const std::string& image_path) {
-    cv::Mat original_image = Utils::loadImage(image_path);
+    cv::Mat image = Utils::loadImage(image_path);
 
     std::cout << "Preparing image to calculations..." << std::endl;
-    cv::Mat small_image = Utils::shrinkImage(original_image);
-    cv::Mat hsv_image = Utils::convertToHSV(small_image); 
-    cv::Mat gray_image = Utils::getGrayImage(small_image);
+    cv::Mat hsv_image = Utils::convertToHSV(image); 
+    cv::Mat gray_image = Utils::getGrayImage(image);
     std::cout << "Image prepared" << std::endl;
 
     std::cout << "Calculating feature matrix..." << std::endl;
@@ -94,14 +87,14 @@ void processImage(const std::string& image_path) {
     std::cout << "Feature matrix calculated" << std::endl;
 
     std::cout << "Running K-Means..." << std::endl;
-    KMeans kmeans(K_CLUSTERS);
-    cv::Mat kmeans_result = runClusterer(kmeans, features, small_image);
+    KMeans kmeans;
+    cv::Mat kmeans_result = runClusterer(kmeans, features, image);
     saveResult(kmeans_result, "01_segmented_kmeans.jpg");
     std::cout << "K-Means finished" << std::endl;
 
     std::cout << "Running Mean Shift..." << std::endl;
-    MeanShift mean_shift(BANDWIDTH);
-    cv::Mat mean_shift_result = runClusterer(mean_shift, features, small_image);
+    MeanShift mean_shift;
+    cv::Mat mean_shift_result = runClusterer(mean_shift, features, image);
     saveResult(mean_shift_result, "02_segmented_meanshift.jpg");
     std::cout << "Mean Shift finished "<< std::endl;
 

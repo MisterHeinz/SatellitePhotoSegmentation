@@ -9,10 +9,10 @@ CharacteristicExtractor::normalizeTextureFeatures(const std::array<cv::Mat, TEXT
 {
     std::array<cv::Mat, TEXTURE_FEATURE_COUNT> normalized_texture_maps;
 
-    const float max_contrast = static_cast<float>((LEVELS_OF_QUANTATION - 1) * (LEVELS_OF_QUANTATION - 1));
-    const float min_homogeneity = 1.0f / (1.0f + max_contrast);
-    const float min_energy = 1.0f / (LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION);
-    const float max_entropy = std::log2(static_cast<float>(LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION));
+    float max_contrast = static_cast<float>((LEVELS_OF_QUANTATION - 1) * (LEVELS_OF_QUANTATION - 1));
+    float min_homogeneity = 1.0f / (1.0f + max_contrast);
+    float min_energy = 1.0f / (LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION);
+    float max_entropy = std::log2(static_cast<float>(LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION));
 
     texture_maps[0].convertTo(normalized_texture_maps[0], CV_32F, 1.0f / max_contrast);
     texture_maps[1].convertTo(normalized_texture_maps[1], CV_32F, 1.0f / (1.0f - min_homogeneity), -min_homogeneity / (1.0f - min_homogeneity));
@@ -22,7 +22,8 @@ CharacteristicExtractor::normalizeTextureFeatures(const std::array<cv::Mat, TEXT
     return normalized_texture_maps;
 }
 
-void CharacteristicExtractor::rethrowExceptions(std::array<std::thread, TEXTURE_FEATURE_COUNT>& threads, const std::array<std::exception_ptr, TEXTURE_FEATURE_COUNT>& exceptions)
+void CharacteristicExtractor::rethrowExceptions(std::array<std::thread, TEXTURE_FEATURE_COUNT>& threads,
+                                                const std::array<std::exception_ptr, TEXTURE_FEATURE_COUNT>& exceptions)
 {
     for (auto& thread : threads) {
         thread.join();
@@ -43,7 +44,7 @@ CharacteristicExtractor::extractAllTextureMaps(const cv::Mat& gray_image, int wi
     std::array<std::exception_ptr, TEXTURE_FEATURE_COUNT> exceptions{};
 
     for (int i = 0; i < TEXTURE_FEATURE_COUNT; ++i) {
-        auto type = static_cast<Haralick::FeatureType>(i);
+        Haralick::FeatureType type = static_cast<Haralick::FeatureType>(i);
 
         threads[i] = std::thread(
             [&gray_image, &texture_maps, &exceptions, window_size, levels, i, type]() {
@@ -97,13 +98,17 @@ CharacteristicExtractor::extractAllColorMaps(const cv::Mat& hsv_image)
     return normalizeColorFeatures(hsv_channels);
 }
 
+int CharacteristicExtractor::getNumberOfPixels(const std::array<cv::Mat, COLOR_FEATURE_COUNT>& map){
+    int height = map[0].rows;
+    int width = map[0].cols;
+    return width * height;
+}
+
 cv::Mat CharacteristicExtractor::buildFeatureMatrix(const cv::Mat& gray_image, const cv::Mat& hsv_image) {
     std::array<cv::Mat, TEXTURE_FEATURE_COUNT> texture_maps = extractAllTextureMaps(gray_image, WINDOW_SIZE, LEVELS_OF_QUANTATION);
     std::array<cv::Mat, COLOR_FEATURE_COUNT> color_maps = extractAllColorMaps(hsv_image);
 
-    int height = color_maps[0].rows;
-    int width = color_maps[0].cols;
-    int num_pixels = width * height;
+    int num_pixels = getNumberOfPixels(color_maps);
 
     std::vector<cv::Mat> feature_columns;
 
@@ -115,7 +120,6 @@ cv::Mat CharacteristicExtractor::buildFeatureMatrix(const cv::Mat& gray_image, c
         feature_columns.push_back(texture_maps[i].reshape(1, num_pixels));
     }
 
-    // Склеиваем все признаки в единую матрицу (N x 8)
     cv::Mat features;
     cv::hconcat(feature_columns, features);
 

@@ -11,6 +11,12 @@ namespace Utils {
         return img;
     }
 
+    cv::Mat blurImage(const cv::Mat& src) {
+        cv::Mat dst;
+        cv::bilateralFilter(src, dst, 9, 75, 75);
+        return dst;
+    }
+
     cv::Mat convertToHSV(const cv::Mat& src) {
         cv::Mat dst;
         cv::cvtColor(src, dst, cv::COLOR_BGR2HSV);

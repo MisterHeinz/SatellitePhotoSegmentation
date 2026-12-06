@@ -13,6 +13,7 @@ find_package(Threads REQUIRED)
 include_directories(${OpenCV_INCLUDE_DIRS})
 include_directories(${CMAKE_SOURCE_DIR}/include)
 include_directories(${CMAKE_SOURCE_DIR}/include/clusterers) 
+include_directories(${CMAKE_SOURCE_DIR}/include/texture-extractors)
 
 file(GLOB_RECURSE SOURCES "src/*.cpp")
 

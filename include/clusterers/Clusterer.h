@@ -4,9 +4,11 @@
 
 class Clusterer {
 public:
+    Clusterer(const cv::Mat& features);
     virtual ~Clusterer() = default;
-    virtual cv::Mat fit(const cv::Mat& features) = 0;
+    virtual cv::Mat fit() = 0;
 protected:
-    static float squaredDistance(const float* first, const float* second, int dimensions);
-    static int findNearestCenter(const float* pixel, const cv::Mat& centers);
+    cv::Mat features_;
+    float squaredDistance(const float* first, const float* second, int dimensions);
+    int findNearestCenter(const float* pixel, const cv::Mat& centers);
 };

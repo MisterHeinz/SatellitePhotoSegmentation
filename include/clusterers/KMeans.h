@@ -13,17 +13,19 @@ private:
     const int RANDOM_SEED = 42;
     const int INITIAL_LABEL = -1;
 
-    cv::Mat initializeCentroids(const cv::Mat& features, std::mt19937& random_generator);
-    bool updatePixelLabel(cv::Mat& labels, int pixel, int cluster);
-    bool assignClusters(const cv::Mat& features, const cv::Mat& centroids, cv::Mat& labels);
-    cv::Mat calculateNewCentroids(const cv::Mat& features, const cv::Mat& labels, std::mt19937& random_generator);
-    void addFeaturesToCentroids(const cv::Mat& features, const cv::Mat& labels, cv::Mat& centroids, std::vector<int>& cluster_sizes);
+    cv::Mat labels_;
+    std::mt19937 random_generator_;
+
+    cv::Mat initializeCentroids();
+    bool updatePixelLabel(int pixel, int cluster);
+    bool assignClusters(const cv::Mat& centroids);
+    cv::Mat calculateNewCentroids();
+    void addFeaturesToCentroids(cv::Mat& centroids, std::vector<int>& cluster_sizes);
     void calculateAverageCentroids(cv::Mat& centroids, const std::vector<int>& cluster_sizes);
-    void initializeEmptyCentroids(cv::Mat& centroids, const std::vector<int>& cluster_sizes, const cv::Mat& features, std::mt19937& random_generator);
+    void initializeEmptyCentroids(cv::Mat& centroids, const std::vector<int>& cluster_sizes);
     float calculateMaxCentroidShiftSquared(const cv::Mat& old_centroids, const cv::Mat& new_centroids);
 
 public:
-    KMeans() {};
-    
-    cv::Mat fit(const cv::Mat& features) override;
+    KMeans(const cv::Mat& features) : Clusterer(features), random_generator_(RANDOM_SEED) {}
+    cv::Mat fit() override;
 };

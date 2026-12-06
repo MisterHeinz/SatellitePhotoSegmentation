@@ -2,18 +2,18 @@
 #include <exception>
 #include <string>
 #include <filesystem>
-#include <algorithm> 
+#include <algorithm>
 #include <array>
 #include <vector>
 #include <memory>
-
 #include <opencv2/opencv.hpp>
 #include "Utils.h"
-#include "HaralicCharachteristicks.h"
+#include "Haralic.h"
+#include "Laws.h"
 #include "Clusterer.h"
 #include "KMeans.h"
 #include "MeanShift.h"
-#include "CharacteristicExtractor.h"
+#include "FeatureExtractor.h"
 
 const std::filesystem::path OUTPUT_DIR = "../results";
 
@@ -65,9 +65,8 @@ void saveResult(const cv::Mat& image, const std::string& filename) {
     cv::imwrite(output_path.string(), image);
 }
 
-cv::Mat runClusterer(Clusterer& clusterer, const cv::Mat& features, const cv::Mat& image) 
-{
-    cv::Mat flat_labels = clusterer.fit(features);
+cv::Mat runClusterer(Clusterer& clusterer, const cv::Mat& image) {
+    cv::Mat flat_labels = clusterer.fit();
     int out_num_clusters = Utils::getNumberOfClusters(flat_labels);
     cv::Mat labels_map = Utils::reshapeLabelsToMap(flat_labels, image.size());
     return Utils::colorizeClusters(labels_map, out_num_clusters);
@@ -75,28 +74,48 @@ cv::Mat runClusterer(Clusterer& clusterer, const cv::Mat& features, const cv::Ma
 
 void processImage(const std::string& image_path) {
     cv::Mat image = Utils::loadImage(image_path);
+    Haralick haralick;
+    Laws laws;
 
     std::cout << "Preparing image to calculations..." << std::endl;
-    cv::Mat hsv_image = Utils::convertToHSV(image); 
+    image = Utils::blurImage(image);
+    cv::Mat hsv_image = Utils::convertToHSV(image);
     cv::Mat gray_image = Utils::getGrayImage(image);
     std::cout << "Image prepared" << std::endl;
 
-    std::cout << "Calculating feature matrix..." << std::endl;
-    CharacteristicExtractor extractor;
-    cv::Mat features = extractor.buildFeatureMatrix(gray_image, hsv_image);
-    std::cout << "Feature matrix calculated" << std::endl;
+    std::cout << "Calculating Haralick feature matrix..." << std::endl;
+    FeatureExtractor haralick_extractor(haralick);
+    cv::Mat haralick_features = haralick_extractor.buildFeatureMatrix(gray_image, hsv_image);
+    std::cout << "Haralick feature matrix calculated" << std::endl;
 
-    std::cout << "Running K-Means..." << std::endl;
-    KMeans kmeans;
-    cv::Mat kmeans_result = runClusterer(kmeans, features, image);
+    std::cout << "Running K-Means on Haralick..." << std::endl;
+    KMeans kmeans(haralick_features);
+    cv::Mat kmeans_result = runClusterer(kmeans, image);
     saveResult(kmeans_result, "01_segmented_kmeans.jpg");
     std::cout << "K-Means finished" << std::endl;
 
-    std::cout << "Running Mean Shift..." << std::endl;
-    MeanShift mean_shift;
-    cv::Mat mean_shift_result = runClusterer(mean_shift, features, image);
+    std::cout << "Running Mean Shift on Haralick..." << std::endl;
+    MeanShift mean_shift(haralick_features);
+    cv::Mat mean_shift_result = runClusterer(mean_shift, image);
     saveResult(mean_shift_result, "02_segmented_meanshift.jpg");
-    std::cout << "Mean Shift finished "<< std::endl;
+    std::cout << "Mean Shift finished" << std::endl;
+
+    std::cout << "Calculating Laws feature matrix..." << std::endl;
+    FeatureExtractor laws_extractor(laws);
+    cv::Mat laws_features = laws_extractor.buildFeatureMatrix(gray_image, hsv_image);
+    std::cout << "Laws feature matrix calculated" << std::endl;
+
+    std::cout << "Running K-Means on Laws..." << std::endl;
+    KMeans laws_kmeans(laws_features);
+    cv::Mat laws_kmeans_result = runClusterer(laws_kmeans, image);
+    saveResult(laws_kmeans_result, "03_segmented_kmeans.jpg");
+    std::cout << "K-Means finished" << std::endl;
+
+    std::cout << "Running Mean Shift on Laws..." << std::endl;
+    MeanShift laws_mean_shift(laws_features);
+    cv::Mat laws_mean_shift_result = runClusterer(laws_mean_shift, image);
+    saveResult(laws_mean_shift_result, "04_segmented_meanshift.jpg");
+    std::cout << "Mean Shift finished" << std::endl;
 
     std::cout << "All results successfully saved to: " << std::filesystem::absolute(OUTPUT_DIR).string() << std::endl;
 }
@@ -106,12 +125,11 @@ int main() {
     if (!isValidImagePath(image_path)) {
         return 1;
     }
-
     try {
         processImage(image_path);
-    } 
+    }
     catch (const std::invalid_argument& e) {
-        std::cerr << "Failed loading image: " << e.what() << std::endl;
+        std::cerr << "Invalid argument: " << e.what() << std::endl;
         return 2;
     }
     catch (const std::exception& e) {
@@ -122,6 +140,5 @@ int main() {
         std::cerr << "Unknown error happened\n";
         return 4;
     }
-    
     return 0;
 }

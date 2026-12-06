@@ -1,6 +1,10 @@
 #include "Clusterer.h"
 #include <limits>
 
+Clusterer::Clusterer(const cv::Mat& features) {
+    features_ = features;
+}
+
 float Clusterer::squaredDistance(const float* first, const float* second, int dimensions) {
     float distance = 0.0f;
     for (int i = 0; i < dimensions; ++i) {

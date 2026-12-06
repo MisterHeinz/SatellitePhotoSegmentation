@@ -3,41 +3,41 @@
 #include <iostream>
 #include <cstring>
 
-cv::Mat KMeans::initializeCentroids(const cv::Mat& features, std::mt19937& random_generator) {
-    int num_pixels = features.rows;
-    int num_features = features.cols;
+cv::Mat KMeans::initializeCentroids() {
+    int num_pixels = features_.rows;
+    int num_features = features_.cols;
     cv::Mat centroids(CLUSTERS, num_features, CV_32F);
     std::uniform_int_distribution<int> random_pixel(0, num_pixels - 1);
 
     for (int cluster = 0; cluster < CLUSTERS; ++cluster) {
-        int pixel = random_pixel(random_generator);
-        std::memcpy(centroids.ptr<float>(cluster), features.ptr<float>(pixel), num_features * sizeof(float));
+        int pixel = random_pixel(random_generator_);
+        std::memcpy(centroids.ptr<float>(cluster), features_.ptr<float>(pixel), num_features * sizeof(float));
     }
     return centroids;
 }
 
-bool KMeans::updatePixelLabel(cv::Mat& labels, int pixel, int cluster) {
-    if (labels.at<int>(pixel, 0) == cluster) return false;
-    labels.at<int>(pixel, 0) = cluster;
+bool KMeans::updatePixelLabel(int pixel, int cluster) {
+    if (labels_.at<int>(pixel, 0) == cluster) return false;
+    labels_.at<int>(pixel, 0) = cluster;
     return true;
 }
 
-bool KMeans::assignClusters(const cv::Mat& features, const cv::Mat& centroids, cv::Mat& labels) {
+bool KMeans::assignClusters(const cv::Mat& centroids) {
     bool labels_changed = false;
-    for (int pixel = 0; pixel < features.rows; ++pixel) {
-        int nearest_cluster = findNearestCenter(features.ptr<float>(pixel), centroids);
-        if (updatePixelLabel(labels, pixel, nearest_cluster)) {
+    for (int pixel = 0; pixel < features_.rows; ++pixel) {
+        int nearest_cluster = findNearestCenter(features_.ptr<float>(pixel), centroids);
+        if (updatePixelLabel(pixel, nearest_cluster)) {
             labels_changed = true;
         }
     }
     return labels_changed;
 }
 
-void KMeans::addFeaturesToCentroids(const cv::Mat& features, const cv::Mat& labels, cv::Mat& centroids, std::vector<int>& cluster_sizes) {
-    int num_features = features.cols;
-    for (int pixel = 0; pixel < features.rows; ++pixel) {
-        int cluster = labels.at<int>(pixel, 0);
-        const float* feature_ptr = features.ptr<float>(pixel);
+void KMeans::addFeaturesToCentroids(cv::Mat& centroids, std::vector<int>& cluster_sizes) {
+    int num_features = features_.cols;
+    for (int pixel = 0; pixel < features_.rows; ++pixel) {
+        int cluster = labels_.at<int>(pixel, 0);
+        const float* feature_ptr = features_.ptr<float>(pixel);
         float* centroid_ptr = centroids.ptr<float>(cluster);
         for (int feature = 0; feature < num_features; ++feature) {
             centroid_ptr[feature] += feature_ptr[feature];
@@ -57,24 +57,24 @@ void KMeans::calculateAverageCentroids(cv::Mat& centroids, const std::vector<int
     }
 }
 
-void KMeans::initializeEmptyCentroids(cv::Mat& centroids, const std::vector<int>& cluster_sizes, const cv::Mat& features, std::mt19937& random_generator) {
-    std::uniform_int_distribution<int> random_pixel(0, features.rows - 1);
-    int num_features = features.cols;
+void KMeans::initializeEmptyCentroids(cv::Mat& centroids, const std::vector<int>& cluster_sizes) {
+    std::uniform_int_distribution<int> random_pixel(0, features_.rows - 1);
+    int num_features = features_.cols;
     for (int cluster = 0; cluster < CLUSTERS; ++cluster) {
         if (cluster_sizes[cluster] == 0) {
-            int pixel = random_pixel(random_generator);
-            std::memcpy(centroids.ptr<float>(cluster), features.ptr<float>(pixel), num_features * sizeof(float));
+            int pixel = random_pixel(random_generator_);
+            std::memcpy(centroids.ptr<float>(cluster), features_.ptr<float>(pixel), num_features * sizeof(float));
         }
     }
 }
 
-cv::Mat KMeans::calculateNewCentroids(const cv::Mat& features, const cv::Mat& labels, std::mt19937& random_generator) {
-    cv::Mat new_centroids = cv::Mat::zeros(CLUSTERS, features.cols, CV_32F);
+cv::Mat KMeans::calculateNewCentroids() {
+    cv::Mat new_centroids = cv::Mat::zeros(CLUSTERS, features_.cols, CV_32F);
     std::vector<int> cluster_sizes(CLUSTERS, 0);
 
-    addFeaturesToCentroids(features, labels, new_centroids, cluster_sizes);
+    addFeaturesToCentroids(new_centroids, cluster_sizes);
     calculateAverageCentroids(new_centroids, cluster_sizes);
-    initializeEmptyCentroids(new_centroids, cluster_sizes, features, random_generator);
+    initializeEmptyCentroids(new_centroids, cluster_sizes);
     return new_centroids;
 }
 
@@ -88,29 +88,25 @@ float KMeans::calculateMaxCentroidShiftSquared(const cv::Mat& old_centroids, con
     return max_shift_sq;
 }
 
-cv::Mat KMeans::fit(const cv::Mat& features) {
-    if (features.empty() || features.type() != CV_32F) {
-        throw std::invalid_argument("K-Means expects a non-empty CV_32F feature matrix");
-    }
+cv::Mat KMeans::fit() {
+    labels_ = cv::Mat(features_.rows, 1, CV_32S, cv::Scalar(INITIAL_LABEL));
 
-    std::mt19937 random_generator(RANDOM_SEED);
-    cv::Mat centroids = initializeCentroids(features, random_generator);
-    cv::Mat labels(features.rows, 1, CV_32S, cv::Scalar(INITIAL_LABEL));
+    cv::Mat centroids = initializeCentroids();
 
     for (int iteration = 0; iteration < MAX_ITERATIONS; ++iteration) {
-        bool labels_changed = assignClusters(features, centroids, labels);
+        bool labels_changed = assignClusters(centroids);
         if (!labels_changed) {
             std::cout << "K-Means converged" << std::endl;
-            return labels;
+            return labels_;
         }
 
-        cv::Mat new_centroids = calculateNewCentroids(features, labels, random_generator);
+        cv::Mat new_centroids = calculateNewCentroids();
         float max_shift_sq = calculateMaxCentroidShiftSquared(centroids, new_centroids);
         if (max_shift_sq < EPSILON_SQUARED) {
             std::cout << "K-Means converged by threshold" << std::endl;
-            return labels;
+            return labels_;
         }
         centroids = new_centroids;
     }
-    return labels;
+    return labels_;
 }

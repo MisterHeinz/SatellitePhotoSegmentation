@@ -5,6 +5,7 @@
 
 namespace Utils {
     cv::Mat loadImage(const std::string& path);
+    cv::Mat blurImage(const cv::Mat& src);
     cv::Mat convertToHSV(const cv::Mat& src);
     cv::Mat getGrayImage(const cv::Mat& original);
     cv::Mat colorizeClusters(const cv::Mat& labels, int);

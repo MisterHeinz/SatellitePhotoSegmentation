@@ -21,26 +21,40 @@ enum class FeatureType {
 };
 
 class Haralick : public TextureFeatureExtractor {
-public:
-    std::vector<cv::Mat> extractTextureFeatures(const cv::Mat& gray_image) override;
-    static cv::Mat extractTextureFeatureMap(const cv::Mat& image, int window_size, int levels, FeatureType feature_type);
-
 private:
     const int LEVELS_OF_QUANTATION = 8;
+    const int HALF_WINDOW_SIZE = WINDOW_SIZE / 2;
+    const float MAX_CONTRAST = static_cast<float>((LEVELS_OF_QUANTATION - 1) * (LEVELS_OF_QUANTATION - 1));
+    const float MIN_HOMOGENEITY = 1.0f / (1.0f + MAX_CONTRAST);
+    const float MIN_ENERGY = 1.0f / (LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION);
+    const float MAX_ENTROPY = std::log2(static_cast<float>(LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION));
 
-    static void getNeighborDirection(int& dx, int& dy, AngleDegrees angle);
-    static bool arePixelsInsideImage(const Pixel& first, const Pixel& second, const cv::Mat& image);
-    static int quantizeValue(int value, int levels);
-    static void addPairToGLCM(cv::Mat& glcm, int first_value, int second_value);
-    static void normalizeGLCM(cv::Mat& glcm, int count);
-    static float calculateContrast(const cv::Mat& glcm);
-    static float calculateHomogeneity(const cv::Mat& glcm);
-    static float calculateEnergy(const cv::Mat& glcm);
-    static float calculateEntropy(const cv::Mat& glcm);
-    static cv::Mat calculateGLCM(const cv::Mat& image, int x, int y, int window_size, int levels, AngleDegrees angle);
-    static float calculateFeature(const cv::Mat& glcm, FeatureType feature_type);
-    static float calculateAverageFeature(const cv::Mat& image, int x, int y, int window_size, int levels, FeatureType feature_type);
+    const std::array<AngleDegrees, 4> ALL_ANGLES = {
+        AngleDegrees::ZERO_DEGREE_ANGLE,
+        AngleDegrees::FORTY_FIVE_DEGREE_ANGLE,
+        AngleDegrees::NINETY_DEGREE_ANGLE,
+        AngleDegrees::HUNDRED_THIRTY_FIVE_DEGREE_ANGLE
+    };
+
+    void getNeighborDirection(int& dx, int& dy, AngleDegrees angle);
+    bool arePixelsInsideImage(const Pixel& first, const Pixel& second, const cv::Mat& image);
+    int quantizeValue(int value);
+    void addPairToGLCM(cv::Mat& glcm, int first_value, int second_value);
+    void normalizeGLCM(cv::Mat& glcm, int count);
+    float calculateContrast(const cv::Mat& glcm);
+    float calculateHomogeneity(const cv::Mat& glcm);
+    float calculateEnergy(const cv::Mat& glcm);
+    float calculateEntropy(const cv::Mat& glcm);
+    cv::Mat calculateGLCM(const cv::Mat& image, int x, int y, AngleDegrees angle);
+    float calculateFeature(const cv::Mat& glcm, FeatureType feature_type);
+    float calculateAverageFeature(const cv::Mat& image, int x, int y, FeatureType feature_type);
 
     std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> extractAllTextureMaps(const cv::Mat& gray_image);
-    std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> normalizeTextureFeatures(const std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)>& texture_maps);
+    std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> normalizeTextureFeatures(
+        const std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)>& texture_maps);
+        
+public:
+    std::vector<cv::Mat> extractTextureFeatures(const cv::Mat& gray_image) override;
+    cv::Mat extractTextureFeatureMap(const cv::Mat& image, FeatureType feature_type);
+
 };

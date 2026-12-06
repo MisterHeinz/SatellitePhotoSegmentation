@@ -43,7 +43,7 @@ cv::Mat FeatureExtractor::buildFeatureMatrix(const cv::Mat& gray_image, const cv
     for (int i = 0; i < COLOR_FEATURE_COUNT; ++i) {
         feature_columns.push_back(color_maps[i].reshape(1, num_pixels));
     }
-    for (const auto& texture_map : texture_maps) {
+    for (const cv::Mat& texture_map : texture_maps) {
         feature_columns.push_back(texture_map.reshape(1, num_pixels));
     }
 

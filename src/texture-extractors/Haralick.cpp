@@ -17,8 +17,8 @@ bool Haralick::arePixelsInsideImage(const Pixel& first, const Pixel& second, con
     return first.isInsideImage(image.cols, image.rows) && second.isInsideImage(image.cols, image.rows);
 }
 
-int Haralick::quantizeValue(int value, int levels) {
-    return std::min(value * levels / 256, levels - 1);
+int Haralick::quantizeValue(int value) {
+    return std::min(value * LEVELS_OF_QUANTATION / 256, LEVELS_OF_QUANTATION - 1);
 }
 
 void Haralick::addPairToGLCM(cv::Mat& glcm, int first_value, int second_value) {
@@ -32,16 +32,15 @@ void Haralick::normalizeGLCM(cv::Mat& glcm, int count) {
     }
 }
 
-cv::Mat Haralick::calculateGLCM(const cv::Mat& image, int x, int y, int window_size, int levels, AngleDegrees angle) {
-    cv::Mat glcm = cv::Mat::zeros(levels, levels, CV_32F);
-    int half = window_size / 2;
+cv::Mat Haralick::calculateGLCM(const cv::Mat& image, int x, int y, AngleDegrees angle) {
+    cv::Mat glcm = cv::Mat::zeros(LEVELS_OF_QUANTATION, LEVELS_OF_QUANTATION, CV_32F);
     int count = 0;
     int dx = 0;
     int dy = 0;
     getNeighborDirection(dx, dy, angle);
 
-    for (int wy = -half; wy <= half; ++wy) {
-        for (int wx = -half; wx <= half; ++wx) {
+    for (int wy = -HALF_WINDOW_SIZE; wy <= HALF_WINDOW_SIZE; ++wy) {
+        for (int wx = -HALF_WINDOW_SIZE; wx <= HALF_WINDOW_SIZE; ++wx) {
             Pixel current_pixel(x + wx, y + wy);
             Pixel neighbor_pixel = current_pixel.getNeighbor(dx, dy);
 
@@ -49,8 +48,8 @@ cv::Mat Haralick::calculateGLCM(const cv::Mat& image, int x, int y, int window_s
                 int first_value = current_pixel.getValue(image);
                 int second_value = neighbor_pixel.getValue(image);
 
-                int first_quantized = quantizeValue(first_value, levels);
-                int second_quantized = quantizeValue(second_value, levels);
+                int first_quantized = quantizeValue(first_value);
+                int second_quantized = quantizeValue(second_value);
 
                 addPairToGLCM(glcm, first_quantized, second_quantized);
                 count += 2;
@@ -117,47 +116,36 @@ float Haralick::calculateFeature(const cv::Mat& glcm, FeatureType feature_type) 
     }
 }
 
-float Haralick::calculateAverageFeature(const cv::Mat& image, int x, int y, int window_size, int levels, FeatureType feature_type) {
-    const std::array<AngleDegrees, 4> all_angles = {
-        AngleDegrees::ZERO_DEGREE_ANGLE,
-        AngleDegrees::FORTY_FIVE_DEGREE_ANGLE,
-        AngleDegrees::NINETY_DEGREE_ANGLE,
-        AngleDegrees::HUNDRED_THIRTY_FIVE_DEGREE_ANGLE
-    };
+float Haralick::calculateAverageFeature(const cv::Mat& image, int x, int y, FeatureType feature_type) {
     float sum = 0.0f;
-    for (const AngleDegrees& angle : all_angles) {
-        cv::Mat glcm = calculateGLCM(image, x, y, window_size, levels, angle);
+    for (const AngleDegrees& angle : ALL_ANGLES) {
+        cv::Mat glcm = calculateGLCM(image, x, y, angle);
         sum += calculateFeature(glcm, feature_type);
     }
-    return sum / all_angles.size();
+    return sum / ALL_ANGLES.size();
 }
 
-cv::Mat Haralick::extractTextureFeatureMap(const cv::Mat& image, int window_size, int levels, FeatureType feature_type) {
-    int half = window_size / 2;
+cv::Mat Haralick::extractTextureFeatureMap(const cv::Mat& image, FeatureType feature_type) {
     cv::Mat padded;
-    cv::copyMakeBorder(image, padded, half, half, half, half, cv::BORDER_REPLICATE);
+    cv::copyMakeBorder(image, padded, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, cv::BORDER_REPLICATE);
     cv::Mat feature_map(image.size(), CV_32F);
     for (int y = 0; y < image.rows; ++y) {
         for (int x = 0; x < image.cols; ++x) {
-            feature_map.at<float>(y, x) = calculateAverageFeature(padded, x + half, y + half, window_size, levels, feature_type);
+            feature_map.at<float>(y, x) = calculateAverageFeature(
+                padded, x + HALF_WINDOW_SIZE, y + HALF_WINDOW_SIZE, feature_type);
         }
     }
     return feature_map;
 }
 
-std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)>
+std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> 
 Haralick::normalizeTextureFeatures(const std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)>& texture_maps) {
     std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> normalized_texture_maps;
 
-    float max_contrast = static_cast<float>((LEVELS_OF_QUANTATION - 1) * (LEVELS_OF_QUANTATION - 1));
-    float min_homogeneity = 1.0f / (1.0f + max_contrast);
-    float min_energy = 1.0f / (LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION);
-    float max_entropy = std::log2(static_cast<float>(LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION));
-
-    texture_maps[0].convertTo(normalized_texture_maps[0], CV_32F, 1.0f / max_contrast);
-    texture_maps[1].convertTo(normalized_texture_maps[1], CV_32F, 1.0f / (1.0f - min_homogeneity), -min_homogeneity / (1.0f - min_homogeneity));
-    texture_maps[2].convertTo(normalized_texture_maps[2], CV_32F, 1.0f / (1.0f - min_energy), -min_energy / (1.0f - min_energy));
-    texture_maps[3].convertTo(normalized_texture_maps[3], CV_32F, 1.0f / max_entropy);
+    texture_maps[0].convertTo(normalized_texture_maps[0], CV_32F, 1.0f / MAX_CONTRAST);
+    texture_maps[1].convertTo(normalized_texture_maps[1], CV_32F, 1.0f / (1.0f - MIN_HOMOGENEITY), -MIN_HOMOGENEITY / (1.0f - MIN_HOMOGENEITY));
+    texture_maps[2].convertTo(normalized_texture_maps[2], CV_32F, 1.0f / (1.0f - MIN_ENERGY), -MIN_ENERGY / (1.0f - MIN_ENERGY));
+    texture_maps[3].convertTo(normalized_texture_maps[3], CV_32F, 1.0f / MAX_ENTROPY);
 
     return normalized_texture_maps;
 }
@@ -172,7 +160,7 @@ std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> Haralick::extractAllTe
         threads[i] = std::thread(
             [&gray_image, &texture_maps, &exceptions, this, i, type]() {
                 try {
-                    texture_maps[i] = extractTextureFeatureMap(gray_image, WINDOW_SIZE, LEVELS_OF_QUANTATION, type);
+                    texture_maps[i] = extractTextureFeatureMap(gray_image, type);
                 }
                 catch (...) {
                     exceptions[i] = std::current_exception();

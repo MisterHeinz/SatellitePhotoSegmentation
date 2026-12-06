@@ -6,7 +6,7 @@
 
 class KMeans : public Clusterer {
 private:
-    const int CLUSTERS = 5;
+    const int CLUSTERS_NUMBER = 5;
     const int MAX_ITERATIONS = 100;
     const float EPSILON = 1e-4;
     const float EPSILON_SQUARED = EPSILON * EPSILON;

@@ -91,13 +91,13 @@ void processImage(const std::string& image_path) {
     std::cout << "Running K-Means on Haralick..." << std::endl;
     KMeans kmeans(haralick_features);
     cv::Mat kmeans_result = runClusterer(kmeans, image);
-    saveResult(kmeans_result, "01_segmented_kmeans.jpg");
+    saveResult(kmeans_result, "01_Haralick_kmeans.jpg");
     std::cout << "K-Means finished" << std::endl;
 
     std::cout << "Running Mean Shift on Haralick..." << std::endl;
     MeanShift mean_shift(haralick_features);
     cv::Mat mean_shift_result = runClusterer(mean_shift, image);
-    saveResult(mean_shift_result, "02_segmented_meanshift.jpg");
+    saveResult(mean_shift_result, "02_Haralick_meanshift.jpg");
     std::cout << "Mean Shift finished" << std::endl;
 
     std::cout << "Calculating Laws feature matrix..." << std::endl;
@@ -108,13 +108,13 @@ void processImage(const std::string& image_path) {
     std::cout << "Running K-Means on Laws..." << std::endl;
     KMeans laws_kmeans(laws_features);
     cv::Mat laws_kmeans_result = runClusterer(laws_kmeans, image);
-    saveResult(laws_kmeans_result, "03_segmented_kmeans.jpg");
+    saveResult(laws_kmeans_result, "03_Laws_kmeans.jpg");
     std::cout << "K-Means finished" << std::endl;
 
     std::cout << "Running Mean Shift on Laws..." << std::endl;
     MeanShift laws_mean_shift(laws_features);
     cv::Mat laws_mean_shift_result = runClusterer(laws_mean_shift, image);
-    saveResult(laws_mean_shift_result, "04_segmented_meanshift.jpg");
+    saveResult(laws_mean_shift_result, "04_Laws_meanshift.jpg");
     std::cout << "Mean Shift finished" << std::endl;
 
     std::cout << "All results successfully saved to: " << std::filesystem::absolute(OUTPUT_DIR).string() << std::endl;

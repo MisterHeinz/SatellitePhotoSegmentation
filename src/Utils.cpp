@@ -48,9 +48,9 @@ namespace Utils {
             for (int x = 0; x < labels.cols; ++x) {
                 int cluster = labels.at<int>(y, x);
             
-                uchar r = static_cast<uchar>((cluster * 67) % 256);
+                uchar r = static_cast<uchar>((cluster * 100) % 256);
                 uchar g = static_cast<uchar>((cluster * 69) % 256);
-                uchar b = static_cast<uchar>((cluster * 52) % 256);
+                uchar b = static_cast<uchar>((cluster * 522) % 256);
             
              colored.at<cv::Vec3b>(y, x) = cv::Vec3b(b, g, r);
             }

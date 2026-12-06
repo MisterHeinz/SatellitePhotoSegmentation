@@ -13,6 +13,7 @@ private:
     const int NUM_SAMPLES = 2000;
     const int SEARCH_STEP = 5;
     const unsigned int MIN_THREADS = 1;
+    const int ACTUAL_SAMPLES = std::min(NUM_SAMPLES, num_points_);
 
     cv::Mat candidates_;
     int step_ = 1;

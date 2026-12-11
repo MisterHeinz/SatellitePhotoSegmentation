@@ -40,3 +40,5 @@ Release/
 
 .DS_store
 .clangd
+
+docs

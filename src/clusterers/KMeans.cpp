@@ -56,7 +56,7 @@ void KMeans::calculateAverageCentroids(cv::Mat& centroids, const std::vector<int
             float* centroid_ptr = centroids.ptr<float>(cluster);
 
             for (int feature = 0; feature < num_features_; ++feature) {
-                centroid_ptr[feature] /= static_cast<float>(cluster_sizes[cluster]);
+                centroid_ptr[feature] /= cluster_sizes[cluster];
             }
         }
     }

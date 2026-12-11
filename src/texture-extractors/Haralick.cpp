@@ -125,14 +125,11 @@ float Haralick::calculateAverageFeature(const cv::Mat& image, int x, int y, Feat
     return sum / ALL_ANGLES.size();
 }
 
-cv::Mat Haralick::extractTextureFeatureMap(const cv::Mat& image, FeatureType feature_type) {
-    cv::Mat padded;
-    cv::copyMakeBorder(image, padded, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, cv::BORDER_REPLICATE);
-    cv::Mat feature_map(image.size(), CV_32F);
-    for (int y = 0; y < image.rows; ++y) {
-        for (int x = 0; x < image.cols; ++x) {
-            feature_map.at<float>(y, x) = calculateAverageFeature(
-                padded, x + HALF_WINDOW_SIZE, y + HALF_WINDOW_SIZE, feature_type);
+cv::Mat Haralick::extractTextureFeatureMap(const cv::Mat& padded_image, const cv::Size& original_size, FeatureType feature_type) {
+    cv::Mat feature_map(original_size, CV_32F);
+    for (int y = 0; y < feature_map.rows; ++y) {
+        for (int x = 0; x < feature_map.cols; ++x) {
+            feature_map.at<float>(y, x) = calculateAverageFeature(padded_image, x + HALF_WINDOW_SIZE, y + HALF_WINDOW_SIZE, feature_type);
         }
     }
     return feature_map;
@@ -155,12 +152,15 @@ std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> Haralick::extractAllTe
     std::vector<std::thread> threads(static_cast<int>(FeatureType::COUNT));
     std::vector<std::exception_ptr> exceptions(static_cast<int>(FeatureType::COUNT));
 
+    cv::Mat padded;
+    cv::copyMakeBorder(gray_image, padded, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, HALF_WINDOW_SIZE, cv::BORDER_REPLICATE);
+
     for (int i = 0; i < static_cast<int>(FeatureType::COUNT); ++i) {
         FeatureType type = static_cast<FeatureType>(i);
         threads[i] = std::thread(
-            [&gray_image, &texture_maps, &exceptions, this, i, type]() {
+            [&padded, gray_image, &texture_maps, &exceptions, this, i, type]() {
                 try {
-                    texture_maps[i] = extractTextureFeatureMap(gray_image, type);
+                    texture_maps[i] = extractTextureFeatureMap(padded, gray_image.size() , type);
                 }
                 catch (...) {
                     exceptions[i] = std::current_exception();

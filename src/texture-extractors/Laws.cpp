@@ -46,14 +46,11 @@ cv::Mat Laws::extractTextureFeatureMap(const cv::Mat& image, LawsFeatureType fea
     std::array<float, MASK_SIZE> second_vector{};
     getVectorPair(feature_type, first_vector, second_vector);
 
-    cv::Mat float_image;
-    image.convertTo(float_image, CV_32F);
-
     cv::Mat first_mask = buildMask(first_vector, second_vector);
     cv::Mat second_mask = buildMask(second_vector, first_vector);
 
-    cv::Mat first_energy = calculateMaskEnergy(float_image, first_mask);
-    cv::Mat second_energy = calculateMaskEnergy(float_image, second_mask);
+    cv::Mat first_energy = calculateMaskEnergy(image, first_mask);
+    cv::Mat second_energy = calculateMaskEnergy(image, second_mask);
     return (first_energy + second_energy) / 2.0f;
 }
 
@@ -65,12 +62,7 @@ Laws::normalizeTextureFeatures(const std::array<cv::Mat, static_cast<int>(LawsFe
         double max_value = 0.0;
         cv::minMaxLoc(texture_maps[i], &min_value, &max_value);
         double range = max_value - min_value;
-        if (range > 0.0) {
-            texture_maps[i].convertTo(normalized_texture_maps[i], CV_32F, 1.0 / range, -min_value / range);
-        }
-        else {
-            normalized_texture_maps[i] = cv::Mat::zeros(texture_maps[i].size(), CV_32F);
-        }
+        texture_maps[i].convertTo(normalized_texture_maps[i], CV_32F, 1.0 / range, -min_value / range);
     }
     return normalized_texture_maps;
 }

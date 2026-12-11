@@ -24,10 +24,10 @@ class Haralick : public TextureFeatureExtractor {
 private:
     const int LEVELS_OF_QUANTATION = 8;
     const int HALF_WINDOW_SIZE = WINDOW_SIZE / 2;
-    const float MAX_CONTRAST = static_cast<float>((LEVELS_OF_QUANTATION - 1) * (LEVELS_OF_QUANTATION - 1));
+    const float MAX_CONTRAST = (LEVELS_OF_QUANTATION - 1) * (LEVELS_OF_QUANTATION - 1);
     const float MIN_HOMOGENEITY = 1.0f / (1.0f + MAX_CONTRAST);
     const float MIN_ENERGY = 1.0f / (LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION);
-    const float MAX_ENTROPY = std::log2(static_cast<float>(LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION));
+    const float MAX_ENTROPY = std::log2(LEVELS_OF_QUANTATION * LEVELS_OF_QUANTATION);
 
     const std::array<AngleDegrees, 4> ALL_ANGLES = {
         AngleDegrees::ZERO_DEGREE_ANGLE,
@@ -52,9 +52,9 @@ private:
     std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> extractAllTextureMaps(const cv::Mat& gray_image);
     std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)> normalizeTextureFeatures(
         const std::array<cv::Mat, static_cast<int>(FeatureType::COUNT)>& texture_maps);
+
+    cv::Mat extractTextureFeatureMap(const cv::Mat& padded_image, const cv::Size& image_size, FeatureType feature_type);
         
 public:
     std::vector<cv::Mat> extractTextureFeatures(const cv::Mat& gray_image) override;
-    cv::Mat extractTextureFeatureMap(const cv::Mat& image, FeatureType feature_type);
-
 };

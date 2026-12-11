@@ -67,20 +67,19 @@ void saveResult(const cv::Mat& image, const std::string& filename) {
 
 cv::Mat runClusterer(Clusterer& clusterer, const cv::Mat& image) {
     cv::Mat flat_labels = clusterer.fit();
-    int out_num_clusters = Utils::getNumberOfClusters(flat_labels);
-    cv::Mat labels_map = Utils::reshapeLabelsToMap(flat_labels, image.size());
-    return Utils::colorizeClusters(labels_map, out_num_clusters);
+    cv::Mat labels_map = reshapeLabelsToMap(flat_labels, image.size());
+    return colorizeClusters(labels_map);
 }
 
 void processImage(const std::string& image_path) {
-    cv::Mat image = Utils::loadImage(image_path);
+    cv::Mat image = loadImage(image_path);
     Haralick haralick;
     Laws laws;
 
     std::cout << "Preparing image to calculations..." << std::endl;
-    image = Utils::blurImage(image);
-    cv::Mat hsv_image = Utils::convertToHSV(image);
-    cv::Mat gray_image = Utils::getGrayImage(image);
+    image = blurImage(image);
+    cv::Mat hsv_image = convertToHSV(image);
+    cv::Mat gray_image = getGrayImage(image);
     std::cout << "Image prepared" << std::endl;
 
     std::cout << "Calculating Haralick feature matrix..." << std::endl;

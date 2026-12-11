@@ -10,8 +10,8 @@ std::array<cv::Mat, FeatureExtractor::COLOR_FEATURE_COUNT> FeatureExtractor::nor
     color_maps[1] = cv::Mat(hsv_channels[0].size(), CV_32F);
     for (int y = 0; y < hsv_channels[0].rows; ++y) {
         for (int x = 0; x < hsv_channels[0].cols; ++x) {
-            float hue = static_cast<float>(hsv_channels[0].at<uchar>(y, x));
-            float saturation = static_cast<float>(hsv_channels[1].at<uchar>(y, x)) / S_MAX_VALUE;
+            float hue = hsv_channels[0].at<uchar>(y, x);
+            float saturation = hsv_channels[1].at<uchar>(y, x) / S_MAX_VALUE;
             float angle = 2.0f * CV_PI * hue / 180.0f;
             color_maps[0].at<float>(y, x) = saturation * std::cos(angle);
             color_maps[1].at<float>(y, x) = saturation * std::sin(angle);
